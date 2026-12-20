@@ -250,6 +250,7 @@ namespace SodaTogether
                 }));
             });
             t.IsBackground = true;
+            t.SetApartmentState(ApartmentState.STA); // 读写快捷方式用到的 Shell COM 对象需要 STA
             t.Start();
         }
 
@@ -272,6 +273,7 @@ namespace SodaTogether
                 Shortcuts.CreateOwn(soda);
                 extra = "以后请用桌面的「汽水音乐 · 一起听」打开汽水";
             }
+            AutoRepair.Register(); // 汽水大版本更新后，下次登录时自动补上插件
             Patcher.StartSoda(soda);
             SetMessage("✓ 安装完成！" + extra + "。\n在汽水顶栏点「一起听」就能开始。", Theme.Green);
         }
@@ -279,6 +281,7 @@ namespace SodaTogether
         void DoUninstall()
         {
             if (Patcher.IsRunning()) Patcher.KillSoda();
+            AutoRepair.Unregister();
             int n = soda != null ? Patcher.RestoreAll(soda.BaseDir) : 0;
             int s = Shortcuts.Restore();
             Shortcuts.RemoveOwn();

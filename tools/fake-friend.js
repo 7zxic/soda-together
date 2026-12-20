@@ -75,10 +75,11 @@ function connect(url, clientId, will) {
   const peers = new Map(), clocks = new Map()
   let state = null, client = null
   const off = id => (clocks.get(id) || { off: 0 }).off
-  const expected = s => s.pos + (s.playing ? (Date.now() - (s.at - off(s.by))) / 1000 : 0)
+  const expected = s => !s ? 0 : s.pos + (s.playing ? (Date.now() - (s.at - off(s.by))) / 1000 : 0)
   const show = (tag, s) => console.log(ts(), tag, s && s.track ? `《${s.track.name}》 ${s.playing ? '播放' : '暂停'} @${expected(s).toFixed(1)}s reason=${s.reason} cover=${s.track.cover ? 'ok' : 'none'}` : '')
   let seq = 0, evt = 0
-  const send = async (sub, o, r) => client.pub(cr.base + '/' + sub, await cr.seal(o), r)
+  // 找房间时会依次连接多个通道，旧通道上迟到的消息触发回调时 client 可能已经是 null
+  const send = async (sub, o, r) => { const sealed = await cr.seal(o); if (client) client.pub(cr.base + '/' + sub, sealed, r) }
   const ev = o => send('e', { ...o, v: 2, from: you, n: ++evt, at: Date.now() })
 
   for (const url of BROKERS) {
@@ -108,7 +109,7 @@ function connect(url, clientId, will) {
     client.sub(cr.base + '/#')
     const t0 = Date.now()
     if (hostMode) { console.log(ts(), '已建房 @', url); console.log('\n  房间码：' + code.match(/.{4}/g).join('-') + '\n'); break }
-    while (!peers.size && Date.now() - t0 < 2500) await new Promise(r => setTimeout(r, 100))
+    while (!peers.size && Date.now() - t0 < 5000) await new Promise(r => setTimeout(r, 100))
     if (peers.size) { console.log(ts(), '找到房间 @', url); break }
     console.log('这个通道上没有房间', url); client.close(); client = null
   }

@@ -3,6 +3,7 @@
 //   SodaTogether.exe --launch     （快捷方式用）插件丢失或过旧时自动补上，然后启动汽水；不显示任何窗口
 //   SodaTogether.exe --install [--no-takeover]   静默安装
 //   SodaTogether.exe --uninstall  静默卸载
+//   SodaTogether.exe --repair     （登录时的计划任务用）汽水更新后补上插件、重新接管快捷方式；不显示任何窗口
 using System;
 using System.Linq;
 using System.Windows.Forms;
@@ -15,6 +16,7 @@ namespace SodaTogether
         static int Main(string[] args)
         {
             if (args.Contains("--launch")) return Launch();
+            if (args.Contains(AutoRepair.RepairArg)) return AutoRepair.Run();
             if (args.Contains("--install")) return Silent(true, !args.Contains("--no-takeover"));
             if (args.Contains("--uninstall")) return Silent(false, false);
             Application.EnableVisualStyles();
@@ -55,9 +57,11 @@ namespace SodaTogether
                     Patcher.Install(soda.Asar, Patcher.PluginBytes());
                     if (takeover && Shortcuts.TakeOver(soda).Changed > 0) Shortcuts.RemoveOwn();
                     else Shortcuts.CreateOwn(soda);
+                    AutoRepair.Register();
                 }
                 else
                 {
+                    AutoRepair.Unregister();
                     Patcher.RestoreAll(soda.BaseDir);
                     Shortcuts.Restore();
                     Shortcuts.RemoveOwn();

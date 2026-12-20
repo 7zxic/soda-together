@@ -691,6 +691,7 @@ function boot(ST) {
     } finally { busy = false; ui.render() }
   }
 
+  const JOIN_WAIT_MS = 5000
   async function joinRoom(code) {
     code = normalizeCode(code)
     if (code.length !== CODE_LEN) { ui.shakeCode(); return ui.toast(`请输入完整的 ${CODE_LEN} 位房间码`) }
@@ -707,8 +708,10 @@ function boot(ST) {
       for (const url of brokers()) {
         let client
         try { client = await attach(url, you); reachable++ } catch (e) { log('broker fail', url, e.message); continue }
+        // 公共服务器下发房间成员的保留消息有时要 2 秒以上（实测订阅确认后还要约 1 秒，且波动大），
+        // 等得太短会误报「没有找到这个房间」；找到了会立即进入，正常情况下不会变慢
         const t0 = Date.now()
-        while (!otherIds().length && Date.now() - t0 < 2500) await sleep(100)
+        while (!otherIds().length && Date.now() - t0 < JOIN_WAIT_MS) await sleep(100)
         if (otherIds().length) { await enterRoom(code, you, false); return }
         conn.client = null; client.close()
         peers.clear(); room.state = null

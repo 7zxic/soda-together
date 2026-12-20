@@ -221,10 +221,17 @@ namespace SodaTogether
         public static void Install(string asarPath, byte[] plugin)
         {
             var orig = asarPath + ".orig";
+            var current = InstalledVersion(asarPath);
             if (!File.Exists(orig))
             {
-                if (InstalledVersion(asarPath) != null) throw new Exception("发现已被修改但没有备份的文件，请重新安装汽水音乐后再试");
+                if (current != null) throw new Exception("发现已被修改但没有备份的文件，请重新安装汽水音乐后再试");
                 File.Copy(asarPath, orig);
+            }
+            else if (current == null)
+            {
+                // 备份存在、当前文件却是未注入的原版：说明汽水在原位置更新过这个文件，旧备份已经过期。
+                // 必须用新文件刷新备份，否则会基于旧版本重新生成，把汽水界面降回旧版
+                File.Copy(asarPath, orig, true);
             }
             var a = ReadAsar(orig);
             var name = EntryScriptName(a);
